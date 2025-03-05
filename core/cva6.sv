@@ -1807,6 +1807,13 @@ module cva6
 
   );
 
+  always @(posedge clk_i) begin
+    if (commit_instr_id_commit[0].valid) begin
+      $display("Commit: %08x %08x", commit_instr_id_commit[0].pc, rvfi_fetch_instr);
+      $fflush();
+    end
+  end
+
   //pragma translate_off
   initial begin
     assert (!(CVA6Cfg.SuperscalarEn && CVA6Cfg.EnableAccelerator))
