@@ -335,7 +335,12 @@ module cva6
     // noc request, can be AXI or OpenPiton - SUBSYSTEM
     output noc_req_t noc_req_o,
     // noc response, can be AXI or OpenPiton - SUBSYSTEM
-    input noc_resp_t noc_resp_i
+    input noc_resp_t noc_resp_i,
+
+
+    // ctx unit
+    output logic ctx_trap_o,
+    output logic ctx_mret_o
 );
 
   localparam type interrupts_t = struct packed {
@@ -658,6 +663,10 @@ module cva6
   logic [63:0] inval_addr;
   logic inval_valid;
   logic inval_ready;
+
+  // connct wiring
+  assign ctx_trap_o = ex_commit.valid;
+  assign ctx_mret_o = eret;
 
   // --------------
   // Frontend
