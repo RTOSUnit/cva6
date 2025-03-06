@@ -346,7 +346,12 @@ module cva6
     output logic  [2:0] ctx_inst_funct3_o,
     output logic [31:0] ctx_inst_rs1_o,
     output logic [31:0] ctx_inst_rs2_o,
-    input  logic [31:0] ctx_inst_rd_i
+    input  logic [31:0] ctx_inst_rd_i,
+
+    //ctx
+    output logic [31:0] ctx_mstatus_o,
+    output logic [31:0] ctx_mepc_o,
+    output logic [31:0] ctx_mcause_o
 );
 
   localparam type interrupts_t = struct packed {
@@ -673,7 +678,9 @@ module cva6
   logic inval_ready;
 
   // connct wiring
-  assign ctx_trap_o = ex_commit.valid;
+  always_ff @(posedge clk_i) begin
+    ctx_trap_o <= ex_commit.valid;
+  end
   assign ctx_mret_o = eret;
 
   // --------------
@@ -1226,7 +1233,12 @@ module cva6
       .mcountinhibit_o         (mcountinhibit_csr_perf),
       .jvt_o                   (jvt),
       //RVFI
-      .rvfi_csr_o              (rvfi_csr)
+      .rvfi_csr_o              (rvfi_csr),
+
+      // ctx
+      .ctx_mstatus_o,
+      .ctx_mepc_o,
+      .ctx_mcause_o
   );
 
   // ------------------------
