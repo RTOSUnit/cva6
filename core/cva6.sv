@@ -340,7 +340,13 @@ module cva6
 
     // ctx unit
     output logic ctx_trap_o,
-    output logic ctx_mret_o
+    output logic ctx_mret_o,
+
+    output logic        ctx_inst_en_o,
+    output logic  [2:0] ctx_inst_funct3_o,
+    output logic [31:0] ctx_inst_rs1_o,
+    output logic [31:0] ctx_inst_rs2_o,
+    input  logic [31:0] ctx_inst_rd_i
 );
 
   localparam type interrupts_t = struct packed {
@@ -447,6 +453,8 @@ module cva6
   exception_t flu_exception_ex_id;
   // ALU
   logic [CVA6Cfg.NrIssuePorts-1:0] alu_valid_id_ex;
+  // CTX
+  logic [CVA6Cfg.NrIssuePorts-1:0] ctx_valid_id_ex;
   // Branches and Jumps
   logic [CVA6Cfg.NrIssuePorts-1:0] branch_valid_id_ex;
 
@@ -867,6 +875,7 @@ module cva6
       .flu_ready_i             (flu_ready_ex_id),
       // ALU
       .alu_valid_o             (alu_valid_id_ex),
+      .ctx_valid_o             (ctx_valid_id_ex),
       // Branches and Jumps
       .branch_valid_o          (branch_valid_id_ex),            // branch is valid
       .branch_predict_o        (branch_predict_id_ex),          // branch predict to ex
@@ -967,6 +976,8 @@ module cva6
       .flu_ready_o(flu_ready_ex_id),
       // ALU
       .alu_valid_i(alu_valid_id_ex),
+      // CTX
+      .ctx_valid_i(ctx_valid_id_ex),
       // Branches and Jumps
       .branch_valid_i(branch_valid_id_ex),
       .branch_predict_i(branch_predict_id_ex),  // branch predict to ex
@@ -1070,7 +1081,13 @@ module cva6
       .pmpaddr_i               (pmpaddr),
       //RVFI
       .rvfi_lsu_ctrl_o         (rvfi_lsu_ctrl),
-      .rvfi_mem_paddr_o        (rvfi_mem_paddr)
+      .rvfi_mem_paddr_o        (rvfi_mem_paddr),
+
+      .ctx_inst_en_o,
+      .ctx_inst_funct3_o,
+      .ctx_inst_rs1_o,
+      .ctx_inst_rs2_o,
+      .ctx_inst_rd_i
   );
 
   // ---------

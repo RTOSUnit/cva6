@@ -152,10 +152,26 @@ module decoder
     );
   end : gen_accel_decoder
   else begin
-    assign is_accel                  = 1'b0;
-    assign acc_instruction           = '0;
-    assign acc_illegal_instr         = 1'b1;  // this should never propagate
+
+    // CTX
+    assign is_accel = (instruction_i[6:0] == 'hb);
+    assign acc_illegal_instr         = 1'b0;
     assign acc_is_control_flow_instr = 1'b0;
+
+    always_comb begin
+      acc_instruction.fu        = CTX;
+      acc_instruction.vfp       = 'b0;
+      acc_instruction.rs1       = instr.rtype.rs1;
+      acc_instruction.rs2       = instr.rtype.rs2;
+      acc_instruction.rd        = instr.rtype.rd;
+      acc_instruction.op        = fu_t'({0, instr.rtype.funct3});
+    end
+
+
+    // assign is_accel                  = 1'b0;
+    // assign acc_instruction           = '0;
+    // assign acc_illegal_instr         = 1'b1;  // this should never propagate
+    // assign acc_is_control_flow_instr = 1'b0;
   end
 
   always_comb begin : decoder
@@ -1472,7 +1488,7 @@ module decoder
 
     // Accelerator instructions.
     // These can overwrite the previous decoding entirely.
-    if (CVA6Cfg.EnableAccelerator) begin // only generate decoder if accelerators are enabled (static)
+    //if (CVA6Cfg.EnableAccelerator) begin // only generate decoder if accelerators are enabled (static)
       if (is_accel) begin
         instruction_o.fu        = acc_instruction.fu;
         instruction_o.vfp       = acc_instruction.vfp;
@@ -1483,7 +1499,7 @@ module decoder
         illegal_instr           = acc_illegal_instr;
         is_control_flow_instr_o = acc_is_control_flow_instr;
       end
-    end
+    //end
   end
 
   // --------------------------------

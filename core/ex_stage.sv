@@ -67,6 +67,8 @@ module ex_stage
     output logic flu_valid_o,
     // ALU instruction is valid - ISSUE_STAGE
     input logic [CVA6Cfg.NrIssuePorts-1:0] alu_valid_i,
+    // CTX instruction is valid - ISSUE_STAGE
+    input logic [CVA6Cfg.NrIssuePorts-1:0] ctx_valid_i,
     // Branch unit instruction is valid - ISSUE_STAGE
     input logic [CVA6Cfg.NrIssuePorts-1:0] branch_valid_i,
     // Information of branch prediction - ISSUE_STAGE
@@ -235,7 +237,14 @@ module ex_stage
     // Information dedicated to RVFI - RVFI
     output lsu_ctrl_t rvfi_lsu_ctrl_o,
     // Information dedicated to RVFI - RVFI
-    output [CVA6Cfg.PLEN-1:0] rvfi_mem_paddr_o
+    output [CVA6Cfg.PLEN-1:0] rvfi_mem_paddr_o,
+
+    // ctx
+    output logic        ctx_inst_en_o,
+    output logic  [2:0] ctx_inst_funct3_o,
+    output logic [31:0] ctx_inst_rs1_o,
+    output logic [31:0] ctx_inst_rs2_o,
+    input  logic [31:0] ctx_inst_rd_i
 );
 
   // -------------------------
@@ -278,7 +287,7 @@ module ex_stage
   logic mult_valid;
 
   logic [CVA6Cfg.NrIssuePorts-1:0] one_cycle_select;
-  assign one_cycle_select = alu_valid_i | branch_valid_i | csr_valid_i;
+  assign one_cycle_select = alu_valid_i | branch_valid_i | csr_valid_i | ctx_valid_i;
 
   fu_data_t one_cycle_data;
   logic [CVA6Cfg.VLEN-1:0] rs1_forwarding;
@@ -354,7 +363,14 @@ module ex_stage
       .csr_addr_o
   );
 
+  // accel
+
   assign flu_valid_o = |one_cycle_select | mult_valid;
+
+  assign ctx_inst_en_o     = ctx_valid_i && !flush_i;
+  assign ctx_inst_funct3_o = 3'(one_cycle_data.operation);
+  assign ctx_inst_rs1_o    = one_cycle_data.operand_a;
+  assign ctx_inst_rs2_o     = one_cycle_data.operand_b;
 
   // result MUX
   always_comb begin
@@ -370,6 +386,8 @@ module ex_stage
     end else if (mult_valid) begin
       flu_result_o   = mult_result;
       flu_trans_id_o = mult_trans_id;
+    end else if (ctx_valid_i) begin
+      flu_result_o   = ctx_inst_rd_i;
     end
   end
 

@@ -64,6 +64,8 @@ module issue_read_operands
     input logic flu_ready_i,
     // ALU output is valid - EX_STAGE
     output logic [CVA6Cfg.NrIssuePorts-1:0] alu_valid_o,
+    // CTX output is valid - EX_STAGE
+    output logic [CVA6Cfg.NrIssuePorts-1:0] ctx_valid_o,
     // Branch unit is valid - EX_STAGE
     output logic [CVA6Cfg.NrIssuePorts-1:0] branch_valid_o,
     // Transformed trap instruction - EX_STAGE
@@ -153,6 +155,7 @@ module issue_read_operands
   logic               [CVA6Cfg.XLEN-1:0] imm_forward_rs3;
 
   logic [CVA6Cfg.NrIssuePorts-1:0] alu_valid_n, alu_valid_q;
+  logic [CVA6Cfg.NrIssuePorts-1:0] ctx_valid_n, ctx_valid_q;
   logic [CVA6Cfg.NrIssuePorts-1:0] mult_valid_n, mult_valid_q;
   logic [CVA6Cfg.NrIssuePorts-1:0] fpu_valid_n, fpu_valid_q;
   logic [1:0] fpu_fmt_n, fpu_fmt_q;
@@ -264,6 +267,7 @@ module issue_read_operands
 
   assign fu_data_o = fu_data_q;
   assign alu_valid_o = alu_valid_q;
+  assign ctx_valid_o = ctx_valid_q;
   assign branch_valid_o = branch_valid_q;
   assign lsu_valid_o = lsu_valid_q;
   assign csr_valid_o = csr_valid_q;
@@ -797,6 +801,7 @@ module issue_read_operands
     alu2_valid_n   = '0;
     csr_valid_n    = '0;
     branch_valid_n = '0;
+    ctx_valid_n    = '0;
     for (int unsigned i = 0; i < CVA6Cfg.NrIssuePorts; i++) begin
       if (!issue_instr_i[i].ex.valid && issue_instr_valid_i[i] && issue_ack_o[i]) begin
         case (issue_instr_i[i].fu)
@@ -818,6 +823,9 @@ module issue_read_operands
           end
           CSR: begin
             csr_valid_n[i] = 1'b1;
+          end
+          CTX: begin
+            ctx_valid_n[i] = 1'b1;
           end
           default: begin
             if (issue_instr_i[i].fu == FPU && CVA6Cfg.FpPresent) begin
@@ -843,6 +851,7 @@ module issue_read_operands
       alu2_valid_n   = '0;
       csr_valid_n    = '0;
       branch_valid_n = '0;
+      ctx_valid_n    = '0;
     end
   end
   // FU select, assert the correct valid out signal (in the next cycle)
@@ -858,6 +867,7 @@ module issue_read_operands
       alu2_valid_q   <= '0;
       csr_valid_q    <= '0;
       branch_valid_q <= '0;
+      ctx_valid_q    <= '0;
     end else begin
       alu_valid_q    <= alu_valid_n;
       lsu_valid_q    <= lsu_valid_n;
@@ -868,6 +878,7 @@ module issue_read_operands
       alu2_valid_q   <= alu2_valid_n;
       csr_valid_q    <= csr_valid_n;
       branch_valid_q <= branch_valid_n;
+      ctx_valid_q    <= ctx_valid_n;
     end
   end
 
