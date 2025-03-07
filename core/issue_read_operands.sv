@@ -1020,7 +1020,7 @@ module issue_read_operands
         .we_i     (we_pack)
     );
   end else begin : gen_asic_regfile
-    ariane_regfile #(
+    ariane_regfile_mux #(
         .CVA6Cfg      (CVA6Cfg),
         .DATA_WIDTH   (CVA6Cfg.XLEN),
         .NR_READ_PORTS(CVA6Cfg.NrRgprPorts),
@@ -1033,7 +1033,15 @@ module issue_read_operands
         .rdata_o  (rdata),
         .waddr_i  (waddr_pack),
         .wdata_i  (wdata_pack),
-        .we_i     (we_pack)
+        .we_i     (we_pack),
+
+        .switch_bank_i(0),
+
+        .raddr_cold_i(0),
+        .rdata_cold_o(),
+        .waddr_cold_i(0),
+        .wdata_cold_i(0),
+        .we_cold_i(0)
     );
   end
 
@@ -1082,6 +1090,8 @@ module issue_read_operands
             .we_i     (we_fpr_i)
         );
       end else begin : gen_asic_fp_regfile
+        logic [CVA6Cfg.FLen-1:0] x3;
+        logic [CVA6Cfg.FLen-1:0] x4;
         ariane_regfile #(
             .CVA6Cfg      (CVA6Cfg),
             .DATA_WIDTH   (CVA6Cfg.FLen),
@@ -1095,7 +1105,13 @@ module issue_read_operands
             .rdata_o  (fprdata),
             .waddr_i  (waddr_pack),
             .wdata_i  (fp_wdata_pack),
-            .we_i     (we_fpr_i)
+            .we_i     (we_fpr_i),
+
+            .x3_i(x3),
+            .x4_i(x4),
+
+            .x3_o(x3),
+            .x4_o(x4)
         );
       end
     end else begin : no_fpr_gen

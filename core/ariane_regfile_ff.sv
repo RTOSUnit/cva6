@@ -39,15 +39,30 @@ module ariane_regfile #(
     // write port
     input  logic [CVA6Cfg.NrCommitPorts-1:0][           4:0] waddr_i,
     input  logic [CVA6Cfg.NrCommitPorts-1:0][DATA_WIDTH-1:0] wdata_i,
-    input  logic [CVA6Cfg.NrCommitPorts-1:0]                 we_i
+    input  logic [CVA6Cfg.NrCommitPorts-1:0]                 we_i,
+
+    output logic                            [DATA_WIDTH-1:0] x3_o,
+    output logic                            [DATA_WIDTH-1:0] x4_o,
+
+    input  logic                            [DATA_WIDTH-1:0] x3_i,
+    input  logic                            [DATA_WIDTH-1:0] x4_i
 );
 
   localparam ADDR_WIDTH = 5;
   localparam NUM_WORDS = 2 ** ADDR_WIDTH;
 
   logic [            NUM_WORDS-1:0][DATA_WIDTH-1:0] mem;
+  logic [            NUM_WORDS-1:0][DATA_WIDTH-1:0] mem_rd;
   logic [CVA6Cfg.NrCommitPorts-1:0][ NUM_WORDS-1:0] we_dec;
 
+  assign x3_o = mem[3];
+  assign x4_o = mem[4];
+
+  always_comb begin
+    mem_rd = mem;
+    mem_rd[3] = x3_i;
+    mem_rd[4] = x4_i;
+  end
 
   always_comb begin : we_decoder
     for (int unsigned j = 0; j < CVA6Cfg.NrCommitPorts; j++) begin
@@ -77,7 +92,7 @@ module ariane_regfile #(
   end
 
   for (genvar i = 0; i < NR_READ_PORTS; i++) begin
-    assign rdata_o[i] = mem[raddr_i[i]];
+    assign rdata_o[i] = mem_rd[raddr_i[i]];
   end
 
 endmodule
