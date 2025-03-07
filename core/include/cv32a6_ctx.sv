@@ -80,7 +80,7 @@ package cva6_config_pkg;
       ExecuteRegionLength: 1024'(64'h80000),
       NrCachedRegionRules: unsigned'(2),
       CachedRegionAddrBase: 1024'({64'h0, 64'h80000}),
-      CachedRegionLength: 1024'({64'h80000, 64'h80000}),
+      CachedRegionLength: 1024'({64'h80000, 64'h70000}),
       MaxOutstandingStores: unsigned'(7),
       DebugEn: bit'(0),
       AxiBurstWriteEn: bit'(0),

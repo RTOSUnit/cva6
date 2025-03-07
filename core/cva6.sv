@@ -351,7 +351,24 @@ module cva6
     //ctx
     output logic [31:0] ctx_mstatus_o,
     output logic [31:0] ctx_mepc_o,
-    output logic [31:0] ctx_mcause_o
+    output logic [31:0] ctx_mcause_o,
+
+    input logic         ctx_write_csrs_i,
+    input logic  [31:0] ctx_mepc_i,
+    input logic  [31:0] ctx_mstatus_i,
+
+    input  logic                    switch_bank_i,
+
+    //cold ports
+    input  logic [             4:0] raddr_cold_i,
+    output logic [CVA6Cfg.XLEN-1:0] rdata_cold_o,
+
+    // Write cold port W1
+    input logic [             4:0] waddr_cold_i,
+    input logic [CVA6Cfg.XLEN-1:0] wdata_cold_i,
+    input logic                    we_cold_i,
+
+    input logic                    ctx_stall_i
 );
 
   localparam type interrupts_t = struct packed {
@@ -704,7 +721,7 @@ module cva6
       .ex_valid_i         (ex_commit.valid),
       .resolved_branch_i  (resolved_branch),
       .eret_i             (eret),
-      .epc_i              (epc_commit_pcgen),
+      .epc_i              (ctx_write_csrs_i ? ctx_mepc_i : epc_commit_pcgen),
       .trap_vector_base_i (trap_vector_base_commit_pcgen),
       .set_debug_pc_i     (set_debug_pc),
       .debug_mode_i       (debug_mode),
@@ -941,7 +958,17 @@ module cva6
       .rvfi_issue_pointer_o (rvfi_issue_pointer),
       .rvfi_commit_pointer_o(rvfi_commit_pointer),
       .rvfi_rs1_o           (rvfi_rs1),
-      .rvfi_rs2_o           (rvfi_rs2)
+      .rvfi_rs2_o           (rvfi_rs2),
+
+      .switch_bank_i,
+      .raddr_cold_i,
+      .rdata_cold_o,
+      .waddr_cold_i,
+      .wdata_cold_i,
+      .we_cold_i,
+
+      .ctx_stall_i,
+      .ctx_mret_o()
   );
 
   // ---------
@@ -1238,7 +1265,10 @@ module cva6
       // ctx
       .ctx_mstatus_o,
       .ctx_mepc_o,
-      .ctx_mcause_o
+      .ctx_mcause_o,
+
+      .ctx_write_csrs_i,
+      .ctx_mstatus_i
   );
 
   // ------------------------

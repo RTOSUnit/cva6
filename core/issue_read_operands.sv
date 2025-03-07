@@ -128,7 +128,18 @@ module issue_read_operands
     // Information dedicated to RVFI - RVFI
     output logic [CVA6Cfg.NrIssuePorts-1:0][CVA6Cfg.XLEN-1:0] rvfi_rs1_o,
     // Information dedicated to RVFI - RVFI
-    output logic [CVA6Cfg.NrIssuePorts-1:0][CVA6Cfg.XLEN-1:0] rvfi_rs2_o
+    output logic [CVA6Cfg.NrIssuePorts-1:0][CVA6Cfg.XLEN-1:0] rvfi_rs2_o,
+
+    input  logic                    switch_bank_i,
+
+    //cold ports
+    input  logic [             4:0] raddr_cold_i,
+    output logic [CVA6Cfg.XLEN-1:0] rdata_cold_o,
+
+    // Write cold port W1
+    input logic [             4:0] waddr_cold_i,
+    input logic [CVA6Cfg.XLEN-1:0] wdata_cold_i,
+    input logic                    we_cold_i
 
 );
 
@@ -1003,7 +1014,7 @@ module issue_read_operands
     assign wdata_pack[i] = wdata_i[i];
     assign we_pack[i]    = we_gpr_i[i];
   end
-  if (CVA6Cfg.FpgaEn) begin : gen_fpga_regfile
+  /*if (CVA6Cfg.FpgaEn) begin : gen_fpga_regfile
     ariane_regfile_fpga #(
         .CVA6Cfg      (CVA6Cfg),
         .DATA_WIDTH   (CVA6Cfg.XLEN),
@@ -1019,7 +1030,7 @@ module issue_read_operands
         .wdata_i  (wdata_pack),
         .we_i     (we_pack)
     );
-  end else begin : gen_asic_regfile
+  end else begin : gen_asic_regfile*/
     ariane_regfile_mux #(
         .CVA6Cfg      (CVA6Cfg),
         .DATA_WIDTH   (CVA6Cfg.XLEN),
@@ -1035,15 +1046,15 @@ module issue_read_operands
         .wdata_i  (wdata_pack),
         .we_i     (we_pack),
 
-        .switch_bank_i(0),
+        .switch_bank_i,
 
-        .raddr_cold_i(0),
-        .rdata_cold_o(),
-        .waddr_cold_i(0),
-        .wdata_cold_i(0),
-        .we_cold_i(0)
+        .raddr_cold_i,
+        .rdata_cold_o,
+        .waddr_cold_i,
+        .wdata_cold_i,
+        .we_cold_i
     );
-  end
+  //end
 
   // -----------------------------
   // Floating-Point Register File

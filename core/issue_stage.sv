@@ -165,7 +165,21 @@ module issue_stage
     // Information dedicated to RVFI - RVFI
     output logic [CVA6Cfg.NrIssuePorts-1:0][CVA6Cfg.XLEN-1:0] rvfi_rs1_o,
     // Information dedicated to RVFI - RVFI
-    output logic [CVA6Cfg.NrIssuePorts-1:0][CVA6Cfg.XLEN-1:0] rvfi_rs2_o
+    output logic [CVA6Cfg.NrIssuePorts-1:0][CVA6Cfg.XLEN-1:0] rvfi_rs2_o,
+
+    input  logic                  switch_bank_i,
+
+    //cold ports
+    input  logic [             4:0] raddr_cold_i,
+    output logic [CVA6Cfg.XLEN-1:0] rdata_cold_o,
+
+    // Write cold port W1
+    input logic [             4:0] waddr_cold_i,
+    input logic [CVA6Cfg.XLEN-1:0] wdata_cold_i,
+    input logic                    we_cold_i,
+
+    input  logic                    ctx_stall_i,
+    output logic                    ctx_mret_o
 );
   // ---------------------------------------------------
   // Scoreboard (SB) <-> Issue and Read Operands (IRO)
@@ -190,6 +204,7 @@ module issue_stage
   logic x_transaction_accepted_iro_sb, x_issue_writeback_iro_sb;
   logic [CVA6Cfg.TRANS_ID_BITS-1:0] x_id_iro_sb;
 
+  assign ctx_mret_o = issue_ack_iro_sb && issue_instr_sb_iro[0].op == MRET;
   // ---------------------------------------------------------
   // 2. Manage instructions in a scoreboard
   // ---------------------------------------------------------
@@ -252,7 +267,7 @@ module issue_stage
       .clk_i,
       .rst_ni,
       .flush_i                 (flush_unissued_instr_i),
-      .stall_i,
+      .stall_i                 (issue_instr_sb_iro[0].op == MRET && ctx_stall_i),
       .issue_instr_i           (issue_instr_sb_iro),
       .issue_instr_i_prev      (decoded_instr_i_prev),
       .orig_instr_i            (orig_instr_sb_iro),
@@ -303,7 +318,14 @@ module issue_stage
       .we_fpr_i,
       .stall_issue_o,
       .rvfi_rs1_o              (rvfi_rs1_o),
-      .rvfi_rs2_o              (rvfi_rs2_o)
+      .rvfi_rs2_o              (rvfi_rs2_o),
+
+      .switch_bank_i,
+      .raddr_cold_i,
+      .rdata_cold_o,
+      .waddr_cold_i,
+      .wdata_cold_i,
+      .we_cold_i
   );
 
 endmodule

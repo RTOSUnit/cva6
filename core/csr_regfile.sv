@@ -175,7 +175,10 @@ module csr_regfile
     //ctx
     output logic [31:0] ctx_mstatus_o,
     output logic [31:0] ctx_mepc_o,
-    output logic [31:0] ctx_mcause_o
+    output logic [31:0] ctx_mcause_o,
+
+    input logic         ctx_write_csrs_i,
+    input logic  [31:0] ctx_mstatus_i
 );
 
   localparam logic [63:0] SMODE_STATUS_READ_MASK = ariane_pkg::smode_status_read_mask(CVA6Cfg);
@@ -2646,7 +2649,7 @@ module csr_regfile
         dscratch1_q  <= dscratch1_d;
       end
       // machine mode registers
-      mstatus_q        <= mstatus_d;
+      mstatus_q        <= ctx_write_csrs_i ? {{64 - CVA6Cfg.XLEN{1'b0}}, ctx_mstatus_i} : mstatus_d;
       mtvec_rst_load_q <= 1'b0;
       mtvec_q          <= mtvec_d;
       mip_q            <= mip_d;
