@@ -50,7 +50,9 @@ module ariane_regfile_mux #(
     // Write cold port W1
     input logic                              [           4:0] waddr_cold_i,
     input logic                              [DATA_WIDTH-1:0] wdata_cold_i,
-    input logic                                               we_cold_i
+    input logic                                               we_cold_i,
+
+    output logic [5:0]                                        ctx_reg_hot_write_trace_o
 );
 
   // bank tracking
@@ -102,6 +104,13 @@ module ariane_regfile_mux #(
                          current_bank_r == 0 ? wdata_i[CVA6Cfg.XLEN-1:0] : wdata_cold_i};
   assign wdata_pack_1 = {wdata_i[CVA6Cfg.NrCommitPorts*CVA6Cfg.XLEN-1:CVA6Cfg.XLEN],
                          current_bank_r == 1 ? wdata_i[CVA6Cfg.XLEN-1:0] : wdata_cold_i};
+
+  // dirty bit tracing
+  // TODO: only works with one commit port
+  assign ctx_reg_hot_write_trace_o = {
+        (current_bank_r == 1) && we_pack_1,
+        waddr_pack_1
+    };
 
   // instances
   logic [CVA6Cfg.XLEN-1:0] x3;

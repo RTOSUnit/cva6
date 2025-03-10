@@ -139,7 +139,9 @@ module issue_read_operands
     // Write cold port W1
     input logic [             4:0] waddr_cold_i,
     input logic [CVA6Cfg.XLEN-1:0] wdata_cold_i,
-    input logic                    we_cold_i
+    input logic                    we_cold_i,
+
+    output logic [5:0]             ctx_reg_hot_write_trace_o
 
 );
 
@@ -1052,7 +1054,9 @@ module issue_read_operands
         .rdata_cold_o,
         .waddr_cold_i,
         .wdata_cold_i,
-        .we_cold_i
+        .we_cold_i,
+
+        .ctx_reg_hot_write_trace_o
     );
   //end
 

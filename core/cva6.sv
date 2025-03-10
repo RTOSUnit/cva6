@@ -368,7 +368,9 @@ module cva6
     input logic [CVA6Cfg.XLEN-1:0] wdata_cold_i,
     input logic                    we_cold_i,
 
-    input logic                    ctx_stall_i
+    input logic                    ctx_stall_i,
+
+    output logic [5:0]             ctx_reg_hot_write_trace_o
 );
 
   localparam type interrupts_t = struct packed {
@@ -968,7 +970,9 @@ module cva6
       .we_cold_i,
 
       .ctx_stall_i,
-      .ctx_mret_o()
+      .ctx_mret_o(),
+
+      .ctx_reg_hot_write_trace_o
   );
 
   // ---------

@@ -179,7 +179,9 @@ module issue_stage
     input logic                    we_cold_i,
 
     input  logic                    ctx_stall_i,
-    output logic                    ctx_mret_o
+    output logic                    ctx_mret_o,
+
+    output logic [5:0]              ctx_reg_hot_write_trace_o
 );
   // ---------------------------------------------------
   // Scoreboard (SB) <-> Issue and Read Operands (IRO)
@@ -325,7 +327,9 @@ module issue_stage
       .rdata_cold_o,
       .waddr_cold_i,
       .wdata_cold_i,
-      .we_cold_i
+      .we_cold_i,
+
+      .ctx_reg_hot_write_trace_o
   );
 
 endmodule
