@@ -63,7 +63,7 @@ module ariane_regfile_mux #(
       current_bank_r <= 1;
     end else begin
       if (switch_bank_i) begin
-        current_bank_r = ~current_bank_r;
+        current_bank_r <= ~current_bank_r;
       end
     end
   end
@@ -81,12 +81,18 @@ module ariane_regfile_mux #(
   logic [CVA6Cfg.NrCommitPorts-1:0][CVA6Cfg.XLEN-1:0] wdata_pack_1;
   logic [CVA6Cfg.NrCommitPorts-1:0]                   we_pack_1;
 
-
   // port muxing (rd)
-  assign raddr_pack_0 = {raddr_i[CVA6Cfg.NrRgprPorts*5-1:5], 
-                         current_bank_r == 0 ? raddr_i[4:0] : raddr_cold_i};
-  assign raddr_pack_1 = {raddr_i[CVA6Cfg.NrRgprPorts*5-1:5], 
-                         current_bank_r == 1 ? raddr_i[4:0] : raddr_cold_i};
+  always_comb begin
+    raddr_pack_0 = raddr_i;
+    raddr_pack_0[0] = current_bank_r == 0 ? raddr_i[0] : raddr_cold_i;
+    raddr_pack_1 = raddr_i;
+    raddr_pack_1[0] = current_bank_r == 1 ? raddr_i[0] : raddr_cold_i;
+    
+    waddr_pack_0 = waddr_i;
+    waddr_pack_0[0] = current_bank_r == 0 ? waddr_i[0] : waddr_cold_i;
+    waddr_pack_1 = waddr_i;
+    waddr_pack_1[0] = current_bank_r == 1 ? waddr_i[0] : waddr_cold_i;
+  end
 
   assign rdata_o      = current_bank_r == 0 ? rdata_0 : rdata_1;
   assign rdata_cold_o = current_bank_r == 0 ? rdata_1 : rdata_0;
@@ -94,16 +100,13 @@ module ariane_regfile_mux #(
   // port muxing (wr)
   assign we_pack_0    = current_bank_r == 0 ? we_i : {0, we_cold_i};
   assign we_pack_1    = current_bank_r == 1 ? we_i : {0, we_cold_i};
-
-  assign waddr_pack_0 = {waddr_i[CVA6Cfg.NrCommitPorts*5-1:5],
-                         current_bank_r == 0 ? waddr_i[4:0] : waddr_cold_i};
-  assign waddr_pack_1 = {waddr_i[CVA6Cfg.NrCommitPorts*5-1:5],
-                         current_bank_r == 1 ? waddr_i[4:0] : waddr_cold_i};
   
-  assign wdata_pack_0 = {wdata_i[CVA6Cfg.NrCommitPorts*CVA6Cfg.XLEN-1:CVA6Cfg.XLEN],
-                         current_bank_r == 0 ? wdata_i[CVA6Cfg.XLEN-1:0] : wdata_cold_i};
-  assign wdata_pack_1 = {wdata_i[CVA6Cfg.NrCommitPorts*CVA6Cfg.XLEN-1:CVA6Cfg.XLEN],
-                         current_bank_r == 1 ? wdata_i[CVA6Cfg.XLEN-1:0] : wdata_cold_i};
+  always_comb begin
+    wdata_pack_0 = wdata_i;
+    wdata_pack_0[0] = current_bank_r == 0 ? wdata_i[0] : wdata_cold_i;
+    wdata_pack_1 = wdata_i;
+    wdata_pack_1[0] = current_bank_r == 1 ? wdata_i[0] : wdata_cold_i;
+  end
 
   // dirty bit tracing
   // TODO: only works with one commit port
