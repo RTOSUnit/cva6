@@ -103,9 +103,7 @@ package cva6_config_pkg;
       SharedTlbDepth: int'(64),
       NrLoadPipeRegs: int'(0),
       NrStorePipeRegs: int'(0),
-      DcacheIdWidth: int'(1),
-      BPType: config_pkg::BHT,
-      BHTHist: int'(8)
+      DcacheIdWidth: int'(1)
   };
 
 endpackage
