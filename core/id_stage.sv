@@ -294,7 +294,7 @@ module id_stage #(
   assign rvfi_is_compressed_o = is_compressed_rvc;
 
   for (genvar i = 0; i < CVA6Cfg.NrIssuePorts; i++) begin
-    decoder #(
+    cva6_decoder #(
         .CVA6Cfg(CVA6Cfg),
         .branchpredict_sbe_t(branchpredict_sbe_t),
         .exception_t(exception_t),

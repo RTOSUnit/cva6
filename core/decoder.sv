@@ -19,7 +19,7 @@
 //              This also includes all the forwarding logic
 //
 
-module decoder
+module cva6_decoder
   import ariane_pkg::*;
 #(
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,

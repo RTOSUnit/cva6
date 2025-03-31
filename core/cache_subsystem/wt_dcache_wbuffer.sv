@@ -138,7 +138,7 @@ module wt_dcache_wbuffer
   function automatic logic [CVA6Cfg.XLEN-1:0] repData64(
       input logic [CVA6Cfg.XLEN-1:0] data, input logic [CVA6Cfg.XLEN_ALIGN_BYTES-1:0] offset,
       input logic [1:0] size);
-    logic [CVA6Cfg.XLEN-1:0] out;
+    logic [64-1:0] out;
     unique case (size)
       2'b00:   for (int k = 0; k < 8; k++) out[k*8+:8] = data[offset*8+:8];  // byte
       2'b01:   for (int k = 0; k < 4; k++) out[k*16+:16] = data[offset*8+:16];  // hword
