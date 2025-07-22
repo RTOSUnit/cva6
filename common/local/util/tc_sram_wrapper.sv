@@ -36,7 +36,7 @@ module tc_sram_wrapper #(
 
 // synthesis translate_off
 
-  tc_sram #(
+  /*tc_sram #(
     .NumWords(NumWords),
     .DataWidth(DataWidth),
     .ByteWidth(ByteWidth),
@@ -53,7 +53,9 @@ module tc_sram_wrapper #(
       .wdata_i  ( wdata_i ),
       .addr_i   ( addr_i  ),
       .rdata_o  ( rdata_o )
-    );
+    );*/
+
+    assign rdata_o = 0;
 
 // synthesis translate_on
 
