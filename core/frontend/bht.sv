@@ -102,7 +102,7 @@ module bht #(
       end
     end
 
-    always_ff @(posedge clk_i or negedge rst_ni) begin
+    always_ff @(posedge clk_i) begin
       if (!rst_ni) begin
         for (int unsigned i = 0; i < NR_ROWS; i++) begin
           for (int j = 0; j < CVA6Cfg.INSTR_PER_FETCH; j++) begin
@@ -177,16 +177,9 @@ module bht #(
 
       for (int i = 0; i < CVA6Cfg.INSTR_PER_FETCH; i++) begin
 
-        //When synchronous RAM is used, addresses are needed as soon as available
-        if (CVA6Cfg.FpgaAlteraEn)
-          bht_ram_read_address_0[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)] = index;
-        if (CVA6Cfg.FpgaAlteraEn)
-          bht_ram_read_address_1[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)] = update_pc;
-
         if (check_update_row_index == i) begin
           //When asynchronous RAM is used, the address can be updated on the cycle when data is read
-          if (!CVA6Cfg.FpgaAlteraEn)
-            bht_ram_read_address_1[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)] = update_pc;
+          bht_ram_read_address_1[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)] = update_pc;
           bht[i].saturation_counter = bht_ram_rdata_1[i*BRAM_WORD_BITS+:2];
 
           if (bht[i].saturation_counter == 2'b11) begin
@@ -207,8 +200,7 @@ module bht #(
           end
 
           //The data written in the RAM will have the valid bit from current input (async RAM) or the one from one clock cycle before (sync RAM)
-          bht_ram_wdata[i*BRAM_WORD_BITS+:BRAM_WORD_BITS] = CVA6Cfg.FpgaAlteraEn ? {bht_updated_valid[i][0], bht_updated[i].saturation_counter} :
-                                                                           {bht_updated[i].valid, bht_updated[i].saturation_counter};
+          bht_ram_wdata[i*BRAM_WORD_BITS+:BRAM_WORD_BITS] = {bht_updated[i].valid, bht_updated[i].saturation_counter};
         end
 
 
@@ -216,20 +208,8 @@ module bht #(
           //initialize output
           bht_prediction_o[i] = '0;
         end else begin
-          //When asynchronous RAM is used, addresses can be calculated on the same cycle as data is read
-          if (!CVA6Cfg.FpgaAlteraEn)
-            bht_ram_read_address_0[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)] = index;
-          //When synchronous RAM is used and data is read right after writing, we need some buffering
-          // This is one cycle of buffering
-          if (CVA6Cfg.FpgaAlteraEn && bht_updated_valid[i][0] && vpc_q == bht_updated_pc[i][0]) begin
-            bht_prediction_o[i].valid = bht_ram_wdata[i*BRAM_WORD_BITS+2];
-            bht_prediction_o[i].taken = bht_ram_wdata[i*BRAM_WORD_BITS+1];
-            //This is two cycles of buffering
-          end else if (CVA6Cfg.FpgaAlteraEn && bht_updated_valid[i][1] && vpc_q == bht_updated_pc[i][1]) begin
-            bht_prediction_o[i].valid = bht_ram_wdata_q[i*BRAM_WORD_BITS+2];
-            bht_prediction_o[i].taken = bht_ram_wdata_q[i*BRAM_WORD_BITS+1];
-            //In any other case we can safely read from the RAM as data is available
-          end else begin
+          bht_ram_read_address_0[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)] = index;
+          begin
             bht_prediction_o[i].valid = bht_ram_rdata_0[i*BRAM_WORD_BITS+2];
             bht_prediction_o[i].taken = bht_ram_rdata_0[i*BRAM_WORD_BITS+1];
           end
@@ -238,23 +218,7 @@ module bht #(
     end
 
     for (genvar i = 0; i < CVA6Cfg.INSTR_PER_FETCH; i++) begin : gen_bht_ram
-      if (CVA6Cfg.FpgaAlteraEn) begin
-        SyncThreePortRam #(
-            .ADDR_WIDTH($clog2(NR_ROWS)),
-            .DATA_DEPTH(NR_ROWS),
-            .DATA_WIDTH(BRAM_WORD_BITS)
-        ) i_bht_ram (
-            .Clk_CI     (clk_i),
-            .WrEn_SI    (bht_ram_we_q[i]),
-            .WrAddr_DI  (bht_ram_write_address_q[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)]),
-            .WrData_DI  (bht_ram_wdata[i*BRAM_WORD_BITS+:BRAM_WORD_BITS]),
-            .RdAddr_DI_0(bht_ram_read_address_0[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)]),
-            .RdAddr_DI_1(bht_ram_read_address_1[i*$clog2(NR_ROWS)+:$clog2(NR_ROWS)]),
-            .RdData_DO_0(bht_ram_rdata_0[i*BRAM_WORD_BITS+:BRAM_WORD_BITS]),
-            .RdData_DO_1(bht_ram_rdata_1[i*BRAM_WORD_BITS+:BRAM_WORD_BITS])
-        );
-
-      end else begin
+      begin
         AsyncThreePortRam #(
             .ADDR_WIDTH($clog2(NR_ROWS)),
             .DATA_DEPTH(NR_ROWS),
@@ -272,42 +236,10 @@ module bht #(
       end
     end
 
-    // Extra buffering signals needed when synchronous RAM is used
-
-    always_ff @(posedge clk_i or negedge rst_ni) begin
-      if (CVA6Cfg.FpgaAlteraEn) begin
-        if (!rst_ni) begin
-          bht_updated_valid <= '0;
-          bht_update_taken <= '0;
-          bht_ram_wdata_q <= '0;
-          row_index_q <= '0;
-          bht_ram_we_q <= '0;
-          bht_ram_write_address_q <= '0;
-          update_row_index_q <= '0;
-        end else begin
-          for (int i = 0; i < CVA6Cfg.INSTR_PER_FETCH; i++) begin
-            bht_updated_valid[i][1] <= bht_updated_valid[i][0];
-            bht_updated_valid[i][0] <= bht_updated[i].valid;
-            bht_updated_pc[i][1] <= bht_updated_pc[i][0];
-            bht_updated_pc[i][0] <= bht_update_i.pc;
-
-          end
-          vpc_q <= vpc_i;
-          bht_update_taken <= bht_update_i.taken;
-          bht_ram_wdata_q <= bht_ram_wdata;
-          bht_ram_we_q <= bht_ram_we;
-          bht_ram_write_address_q <= bht_ram_write_address;
-          update_row_index_q <= update_row_index;
-
-          row_index_q <= row_index;
-        end
-      end
-    end
-
     // Assignment of indexes checked to generate data written in the RAM. When synchronous RAM is used these signals need to be delayed
-    assign check_update_row_index = CVA6Cfg.FpgaAlteraEn ? update_row_index_q : update_row_index;
-    assign check_bht_update_taken = CVA6Cfg.FpgaAlteraEn ? bht_update_taken : bht_update_i.taken;
-    assign check_row_index        = CVA6Cfg.FpgaAlteraEn ? row_index_q : row_index;
+    assign check_update_row_index = update_row_index;
+    assign check_bht_update_taken = bht_update_i.taken;
+    assign check_row_index        = row_index;
 
   end
 endmodule
