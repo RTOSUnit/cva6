@@ -123,7 +123,8 @@ module ariane_regfile_mux #(
         .CVA6Cfg      (CVA6Cfg),
         .DATA_WIDTH   (DATA_WIDTH),
         .NR_READ_PORTS(NR_READ_PORTS),
-        .ZERO_REG_ZERO(ZERO_REG_ZERO)
+        .ZERO_REG_ZERO(ZERO_REG_ZERO),
+        .NUM_WORDS(`ISR_RF_SIZE)
     ) i_ariane_regfile_0 (
         .clk_i,
         .rst_ni,
@@ -145,7 +146,8 @@ module ariane_regfile_mux #(
         .CVA6Cfg      (CVA6Cfg),
         .DATA_WIDTH   (DATA_WIDTH),
         .NR_READ_PORTS(NR_READ_PORTS),
-        .ZERO_REG_ZERO(ZERO_REG_ZERO)
+        .ZERO_REG_ZERO(ZERO_REG_ZERO),
+        .NUM_WORDS(32)
     ) i_ariane_regfile_1 (
         .clk_i,
         .rst_ni,

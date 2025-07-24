@@ -26,7 +26,8 @@ module ariane_regfile #(
     parameter config_pkg::cva6_cfg_t CVA6Cfg       = config_pkg::cva6_cfg_empty,
     parameter int unsigned           DATA_WIDTH    = 32,
     parameter int unsigned           NR_READ_PORTS = 2,
-    parameter bit                    ZERO_REG_ZERO = 0
+    parameter bit                    ZERO_REG_ZERO = 0,
+    parameter int unsigned           NUM_WORDS = 32
 ) (
     // clock and reset
     input  logic                                             clk_i,
@@ -49,7 +50,7 @@ module ariane_regfile #(
 );
 
   localparam ADDR_WIDTH = 5;
-  localparam NUM_WORDS = 2 ** ADDR_WIDTH;
+  //localparam NUM_WORDS = 2 ** ADDR_WIDTH;
 
   logic [            NUM_WORDS-1:0][DATA_WIDTH-1:0] mem;
   logic [            NUM_WORDS-1:0][DATA_WIDTH-1:0] mem_rd;
