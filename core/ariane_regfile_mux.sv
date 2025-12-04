@@ -62,9 +62,11 @@ module ariane_regfile_mux #(
     if (!rst_ni) begin
       current_bank_r <= 1;
     end else begin
-      if (switch_bank_i) begin
-        current_bank_r <= ~current_bank_r;
-      end
+      `ifndef RV32I_CV32RT
+        if (switch_bank_i) begin
+          current_bank_r <= ~current_bank_r;
+        end
+      `endif
     end
   end
 
@@ -75,27 +77,38 @@ module ariane_regfile_mux #(
   logic [CVA6Cfg.NrCommitPorts-1:0][CVA6Cfg.XLEN-1:0] wdata_pack_0;
   logic [CVA6Cfg.NrCommitPorts-1:0]                   we_pack_0;
 
-  logic [  CVA6Cfg.NrRgprPorts-1:0][CVA6Cfg.XLEN-1:0] rdata_1;
-  logic [  CVA6Cfg.NrRgprPorts-1:0][             4:0] raddr_pack_1;
+  `ifndef RV32I_CV32RT
+    logic [  CVA6Cfg.NrRgprPorts-1:0][CVA6Cfg.XLEN-1:0] rdata_1;
+    logic [  CVA6Cfg.NrRgprPorts-1:0][             4:0] raddr_pack_1;
+  `else
+    logic [  2:0][CVA6Cfg.XLEN-1:0] rdata_1;
+    logic [  2:0][             4:0] raddr_pack_1;
+  `endif
   logic [CVA6Cfg.NrCommitPorts-1:0][             4:0] waddr_pack_1;
   logic [CVA6Cfg.NrCommitPorts-1:0][CVA6Cfg.XLEN-1:0] wdata_pack_1;
   logic [CVA6Cfg.NrCommitPorts-1:0]                   we_pack_1;
 
   // port muxing (rd)
   always_comb begin
-    raddr_pack_0 = raddr_i;
+    raddr_pack_0[1:0] = raddr_i;
     raddr_pack_0[0] = current_bank_r == 0 ? raddr_i[0] : raddr_cold_i;
-    raddr_pack_1 = raddr_i;
+    raddr_pack_1[1:0] = raddr_i;
     raddr_pack_1[0] = current_bank_r == 1 ? raddr_i[0] : raddr_cold_i;
     
-    waddr_pack_0 = waddr_i;
+    waddr_pack_0[1:0] = waddr_i;
     waddr_pack_0[0] = current_bank_r == 0 ? waddr_i[0] : waddr_cold_i;
-    waddr_pack_1 = waddr_i;
+    waddr_pack_1[1:0] = waddr_i;
     waddr_pack_1[0] = current_bank_r == 1 ? waddr_i[0] : waddr_cold_i;
   end
 
   assign rdata_o      = current_bank_r == 0 ? rdata_0 : rdata_1;
-  assign rdata_cold_o = current_bank_r == 0 ? rdata_1 : rdata_0;
+  
+  `ifndef RV32I_CV32RT
+    assign rdata_cold_o = current_bank_r == 0 ? rdata_1 : rdata_0;
+  `else
+    assign raddr_pack_1[2] = raddr_cold_i;
+    assign rdata_cold_o = rdata_1[2];
+  `endif
 
   // port muxing (wr)
   assign we_pack_0    = current_bank_r == 0 ? we_i : {0, we_cold_i};
@@ -145,9 +158,13 @@ module ariane_regfile_mux #(
   ariane_regfile #(
         .CVA6Cfg      (CVA6Cfg),
         .DATA_WIDTH   (DATA_WIDTH),
-        .NR_READ_PORTS(NR_READ_PORTS),
+        `ifndef RV32I_CV32RT
+          .NR_READ_PORTS(NR_READ_PORTS),
+        `else
+          .NR_READ_PORTS(3),
+        `endif
         .ZERO_REG_ZERO(ZERO_REG_ZERO),
-        .NUM_WORDS(32)
+        .NUM_WORDS(`GEN_RF_SIZE)
     ) i_ariane_regfile_1 (
         .clk_i,
         .rst_ni,
