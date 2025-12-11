@@ -370,7 +370,13 @@ module cva6
 
     input logic                    ctx_stall_i,
 
-    output logic [5:0]             ctx_reg_hot_write_trace_o
+    output logic [5:0]             ctx_reg_hot_write_trace_o,
+
+    // rd/wr interfaces
+    input  dcache_req_o_t data_wr_i,
+    output dcache_req_i_t data_wr_o,
+    input  dcache_req_o_t data_rd_i,
+    output dcache_req_i_t data_rd_o
 );
 
   localparam type interrupts_t = struct packed {
@@ -678,6 +684,10 @@ module cva6
   // ----------------
   dcache_req_i_t [2:0] dcache_req_ports_ex_cache;
   dcache_req_o_t [2:0] dcache_req_ports_cache_ex;
+
+  dcache_req_i_t [2:0] dcache_req_ports_ex_cache_interm;
+  dcache_req_o_t [2:0] dcache_req_ports_cache_ex_interm;
+
   dcache_req_i_t dcache_req_ports_id_cache;
   dcache_req_o_t dcache_req_ports_cache_id;
   dcache_req_i_t [1:0] dcache_req_ports_acc_cache;
@@ -1110,8 +1120,8 @@ module cva6
       .icache_areq_i           (icache_areq_cache_ex),
       .icache_areq_o           (icache_areq_ex_cache),
       // DCACHE interfaces
-      .dcache_req_ports_i      (dcache_req_ports_cache_ex),
-      .dcache_req_ports_o      (dcache_req_ports_ex_cache),
+      .dcache_req_ports_i      (dcache_req_ports_cache_ex_interm),
+      .dcache_req_ports_o      (dcache_req_ports_ex_cache_interm),
       .dcache_wbuffer_empty_i  (dcache_commit_wbuffer_empty),
       .dcache_wbuffer_not_ni_i (dcache_commit_wbuffer_not_ni),
       // PMP
@@ -1127,6 +1137,23 @@ module cva6
       .ctx_inst_rs2_o,
       .ctx_inst_rd_i
   );
+
+  always_comb begin
+    // unused port
+    dcache_req_ports_cache_ex_interm[0] = dcache_req_ports_cache_ex[0];
+    dcache_req_ports_ex_cache[0] = dcache_req_ports_ex_cache_interm[0];
+
+    // read port
+    dcache_req_ports_cache_ex_interm[1] = data_rd_i;
+    dcache_req_ports_ex_cache[1] = 0;
+    data_rd_o = dcache_req_ports_ex_cache_interm[1];
+
+    // write port
+    dcache_req_ports_cache_ex_interm[2] = data_wr_i;
+    dcache_req_ports_ex_cache[2] = 0;
+    data_wr_o = dcache_req_ports_ex_cache_interm[2];
+
+  end
 
   // ---------
   // Commit
